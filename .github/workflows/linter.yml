@@ -47,6 +47,9 @@ jobs:
         uses: super-linter/super-linter@v9
         env:
           VALIDATE_ALL_CODEBASE: false
+          # Biome's formatter wants tabs in JSON and conflicts with Prettier,
+          # which also checks JSON formatting.
+          VALIDATE_BIOME_FORMAT: false
           DEFAULT_BRANCH: main
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SSH_SETUP_GITHUB: true
