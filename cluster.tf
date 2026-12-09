@@ -4,23 +4,12 @@ locals {
   worker_ips       = sort([for w in module.workers : w.ip_address])
   cluster_endpoint = "https://${local.controlplane_ips[0]}:6443"
 
+  # Talos 1.14 generates Kubernetes settings as their own documents
+  # (KubeletConfig, ...) and rejects configs that also set them in the legacy
+  # v1alpha1 fields such as .machine.kubelet, so patch the documents instead.
   config_patches = [
     yamlencode({
-      cluster = {
-        apiServer = {
-          extraArgs = {
-            feature-gates  = "MutatingAdmissionPolicy=true"
-            runtime-config = "admissionregistration.k8s.io/v1beta1=true"
-          }
-        }
-      }
       machine = {
-        kubelet = {
-          extraConfig = {
-            containerLogMaxSize  = var.kubernetes_container_log_max_size
-            containerLogMaxFiles = var.kubernetes_container_log_max_files
-          }
-        }
         registries = {
           mirrors = {
             "docker.io" = {
@@ -46,7 +35,15 @@ locals {
           }
         }
       }
-    })
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeletConfig"
+      config = {
+        containerLogMaxSize  = var.kubernetes_container_log_max_size
+        containerLogMaxFiles = var.kubernetes_container_log_max_files
+      }
+    }),
   ]
 }
 
